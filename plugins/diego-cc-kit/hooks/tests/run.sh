@@ -29,6 +29,27 @@ status=$?
 [ "$status" -eq 0 ] && [ -z "$out" ] && pass "style-check skips non-code files" \
     || fail "style-check should silently skip .md (got $status): $out"
 
+# --- bash-validator: blocks chmod 777 with a flag before the mode ---
+out=$(echo '{"tool_input":{"command":"chmod -R 777 /tmp/foo"}}' \
+    | "$hooks_dir/bash-validator.sh" 2>&1)
+status=$?
+[ "$status" -eq 2 ] && pass "bash-validator blocks 'chmod -R 777' (flag before mode)" \
+    || fail "bash-validator should exit 2 on 'chmod -R 777' (got $status): $out"
+
+# --- bash-validator: still blocks chmod 777 with the mode first ---
+out=$(echo '{"tool_input":{"command":"chmod 777 -R /tmp/foo"}}' \
+    | "$hooks_dir/bash-validator.sh" 2>&1)
+status=$?
+[ "$status" -eq 2 ] && pass "bash-validator blocks 'chmod 777 -R' (mode before flag)" \
+    || fail "bash-validator should exit 2 on 'chmod 777 -R' (got $status): $out"
+
+# --- bash-validator: allows an ordinary chmod ---
+out=$(echo '{"tool_input":{"command":"chmod 755 /tmp/foo"}}' \
+    | "$hooks_dir/bash-validator.sh" 2>&1)
+status=$?
+[ "$status" -eq 0 ] && pass "bash-validator allows 'chmod 755'" \
+    || fail "bash-validator should exit 0 on 'chmod 755' (got $status): $out"
+
 # --- worktree-create: new branch ---
 tmp_repo=$(mktemp -d)
 git -C "$tmp_repo" init -q -b main

@@ -25,7 +25,6 @@ dangerous_patterns=(
     "git push .* --force"
     "git push .* -f "
     "git clean -fd"
-    "chmod 777"
     "> /dev/sda"
     "mkfs\."
     "dd if=.* of=/dev"
@@ -63,6 +62,20 @@ if echo "$command" | grep -qE '(^|[^[:alnum:]])rm([[:space:]]|$)'; then
             exit 2
         fi
     fi
+fi
+
+# ── chmod 777 guard (flag-order independent) ────────────────────────────────
+# The flat pattern list above used to check the literal substring "chmod 777",
+# which "chmod -R 777 file" slips past since a flag sits between the two
+# words. Match the 777 mode token itself, with any number of flags before it.
+if echo "$command" | grep -qE '(^|[^[:alnum:]])chmod([[:space:]]+-[[:alnum:]_-]+)*[[:space:]]+777([[:space:]]|$)'; then
+    echo "⚠️  DANGEROUS COMMAND DETECTED" >&2
+    echo "Command: $command" >&2
+    echo "Pattern matched: chmod ... 777 (world-writable/readable/executable)" >&2
+    echo "" >&2
+    echo "This command could cause data loss or system damage." >&2
+    echo "If you're sure, run it manually in terminal." >&2
+    exit 2
 fi
 
 exit 0
