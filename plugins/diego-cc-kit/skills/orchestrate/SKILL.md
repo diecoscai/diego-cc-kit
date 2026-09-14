@@ -134,36 +134,36 @@ Rules for composing it:
 
 ## Spawn Hygiene & Idle Recovery
 
-Reglas duras de spawn — cada una evita un bug conocido del harness (anthropics/claude-code):
+Hard spawn rules — each one avoids a known harness bug (anthropics/claude-code):
 
-- **No pasar `name` al Agent tool** salvo que necesites `SendMessage` con ese agente.
-  Con agent-teams activo, `name` cambia el spawn al protocolo teammate y el resultado
-  se pierde (llega como `idle_notification` vacío, nunca como `task-notification`) — #71723,
-  confirmado por mantenedores. Elegís: direccionabilidad O entrega confiable, no ambas.
-- **Prohibido `run_in_background: true` (Bash) dentro de un subagente.** Un subagente
-  in-process no tiene wake inlet: si cierra turno esperando la notificación, queda idle
-  para siempre mientras el resultado está en disco (#78782). Todo Bash de subagente es
-  foreground; si algo tarda >10 min, que el subagente haga polling de un archivo marcador
-  con deadline, nunca que espere una notificación.
-- **Un subagente en background no tiene el Agent tool.** No pedirle que delegue a su vez;
-  se ve como idle. Si la tarea necesita fan-out, el fan-out lo hace la sesión principal.
-- **`Monitor` dentro de un subagente no funciona** — el wake se descarta. Solo top-level.
+- **Do not pass `name` to the Agent tool** unless you need `SendMessage` with that agent.
+  With agent-teams active, `name` switches the spawn to the teammate protocol and the
+  result is lost (arrives as an empty `idle_notification`, never as a `task-notification`)
+  — #71723, confirmed by maintainers. You get addressability OR reliable delivery, not both.
+- **`run_in_background: true` (Bash) is forbidden inside a subagent.** An in-process
+  subagent has no wake inlet: if it ends its turn waiting for the notification, it stays
+  idle forever while the result sits on disk (#78782). All subagent Bash is foreground; if
+  something takes >10 min, the subagent should poll a marker file with a deadline, never
+  wait on a notification.
+- **A background subagent has no Agent tool.** Don't ask it to delegate in turn; it looks
+  idle. If the task needs fan-out, the main session does the fan-out.
+- **`Monitor` inside a subagent does not work** — the wake is dropped. Top-level only.
 
-Protocolo de recuperación cuando un subagente queda idle sin reporte (en orden, parar
-en el primer paso que funcione):
+Recovery protocol when a subagent goes idle with no report (in order, stop at the first
+step that works):
 
-1. **Nudge 1**: `SendMessage` pidiendo el resultado.
-2. **Nudge 2** (el que suele funcionar — #87009): "Mandá tu reporte completo AHORA como
-   único mensaje." El agente casi siempre terminó; el reporte se perdió en el canal.
-3. **Leer el trabajo de disco**: `bash "${CLAUDE_PLUGIN_ROOT}"/scripts/subagent-diag.sh`
-   lista los subagentes de la sesión con tool calls y último mensaje. El transcript
-   completo está en `~/.claude/projects/<cwd-encoded>/<session-id>/subagents/agent-<id>.jsonl`.
-   Si el deliverable está ahí, usalo y matá al agente (`TaskStop`).
-4. **Re-despachar** solo si el JSONL muestra trabajo incompleto — y con el mismo brief,
-   nunca "continuá donde quedaste" (el agente nuevo no tiene el contexto del muerto).
+1. **Nudge 1**: `SendMessage` asking for the result.
+2. **Nudge 2** (the one that usually works — #87009): "Send your complete report NOW as a
+   single message." The agent almost always finished; the report got lost in the channel.
+3. **Read the work from disk**: `bash "${CLAUDE_PLUGIN_ROOT}"/scripts/subagent-diag.sh`
+   lists the session's subagents with their tool calls and last message. The full
+   transcript is at `~/.claude/projects/<cwd-encoded>/<session-id>/subagents/agent-<id>.jsonl`.
+   If the deliverable is there, use it and kill the agent (`TaskStop`).
+4. **Re-dispatch** only if the JSONL shows incomplete work — and with the same brief,
+   never "continue where you left off" (the new agent has none of the dead one's context).
 
-Nunca: reiniciar la sesión padre (no recupera nada), reintentar `SendMessage` en loop,
-ni re-despachar sin mirar el JSONL primero (el trabajo suele estar completo en disco).
+Never: restart the parent session (recovers nothing), retry `SendMessage` in a loop, or
+re-dispatch without reading the JSONL first (the work is usually complete on disk).
 
 ## Routing — effort is the primary lever, model is secondary
 

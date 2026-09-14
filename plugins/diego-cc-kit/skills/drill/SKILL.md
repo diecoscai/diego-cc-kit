@@ -15,10 +15,10 @@ Reads `docs/agent/til.md` at the repo root (an argument overrides the path). TIL
 
 1. No file or no TIL lines → say so in one line and stop.
 2. Pick five lines, in this priority: last mark is ✗; never drilled; then the oldest ✓ first. Fewer than five → drill what exists.
-3. One question at a time, in the user's language, in chat (free text, not `AskUserQuestion`). Ask for the trade-off or the failure mode, never the definition: "¿cuándo NO usarías X?", "¿qué se rompe si sacás X?", "¿cómo lo detectarías en producción?". Wait for the answer before the next question.
+3. One question at a time, in plain English, in chat (free text, not `AskUserQuestion`). Ask for the trade-off or the failure mode, never the definition: "when would you NOT use X?", "what breaks if you remove X?", "how would you detect it in production?". Wait for the answer before the next question.
 4. Judge each answer against the line's sentence and your own knowledge. ✓ = names the mechanism and one limit. ✗ = anything less; say in one sentence what was missing.
 5. Append ` [✓ YYYY-MM-DD]` or ` [✗ YYYY-MM-DD]` with today's date (`date +%F`) to each drilled line. Commit only that file: `git add docs/agent/til.md && git commit -m "docs: drill YYYY-MM-DD"`.
-6. Close with the score (`3/5`) and, if no TIL line whose own date (the first field) falls in the last 30 days contains the word `walkthrough`, one extra line in the user's language, e.g.: "Toca un linear walkthrough: pedí uno del módulo que más creció este mes, leelo entero y dejá una línea `walkthrough` en til.md."
+6. Close with the score (`3/5`) and, if no TIL line whose own date (the first field) falls in the last 30 days contains the word `walkthrough`, one extra line in plain English, e.g.: "Time for a linear walkthrough: ask for one on the module that grew most this month, read it end to end, and leave a `walkthrough` line in til.md."
 
 ## Red flags
 
