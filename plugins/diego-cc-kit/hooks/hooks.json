@@ -34,6 +34,15 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/style-check.sh"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/format-on-edit.sh"
+          }
+        ]
       }
     ],
     "SubagentStop": [
@@ -67,6 +76,10 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/session-context.sh"
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/config-drift.sh"
           }
         ]
       }
