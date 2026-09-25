@@ -52,7 +52,6 @@ If you implemented a step yourself in the main session instead of delegating it,
 
 - Target the branch the plan names; if the project has a release-branch flow, that flow wins over a default-branch PR.
 - Title per the project's convention; body references the issue, quotes the plan's `scope:` line, and includes verification output (gate results + verifier verdict).
-- Body carries `## Explanation` with the user's own three sentences, in the PR's language: **what changes, why it works, what would break it**. Ask for them in chat before opening the PR and paste them verbatim. If the user can't give them, or no user is present, open the PR as **draft** with `## Explanation: pending` and say so in the report. A PR its author can't explain isn't ready; that is knowledge debt, not a formality.
 - Learn mode: after the PR exists, append one line to `docs/agent/til.md` (create it with a `# TIL` header if missing) in the form `- YYYY-MM-DD · <concept, the plan's pattern:> · <one sentence on what you'd tell a colleague> · <PR url>` (date from `date +%F`), add `- [TIL](til.md) — concepts per PR, feeds /diego-cc-kit:drill` to `docs/agent/README.md` if that line is absent, and commit both on the branch with `docs: til <concept>`.
 - Do not merge. Acceptance stays human-owned.
 
@@ -66,4 +65,3 @@ If you implemented a step yourself in the main session instead of delegating it,
 - "The component renders, tests pass, it's fine" → a test doesn't see layout. Screenshot, compare, then commit.
 - "I'll write the `agreed:` line myself to unblock" → that line only follows the user picking "Agree", or Phase 1 isn't done.
 - "The [human] step is just a test, I'll fill it" → the value of that step is the user writing it. Stub, hand over, wait.
-- "The explanation can be filled in later" → then the PR is a draft, and the report says why.
