@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Use when a diff written by a DIFFERENT agent has to be trusted — before a PR, a merge, or accepting a sub-agent's work. Defines the check order and the PASS/PARTIAL/FAIL report format with evidence. Not for work you did yourself in-session.
+description: Use when a diff written by a DIFFERENT agent has to be trusted — before a PR or a merge, or when the coordinator checks a lane's report (it runs the checks itself). Defines the check order and the PASS/PARTIAL/FAIL report format with evidence. Not for work you did yourself in-session.
 ---
 
 # Verification Protocol

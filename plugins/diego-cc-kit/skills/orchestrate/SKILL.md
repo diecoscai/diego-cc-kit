@@ -73,9 +73,14 @@ delivered with a confident DONE. Two consequences:
 - **A report's narrative counts as nothing.** Only command output the agent pasted (or you
   re-ran) is evidence. "Tests pass" without the test output is a claim, not a result.
 
-- **Work a sub-agent produced, heading for commit/PR** → spawn a fresh-context verifier
-  (see the `verify` skill). You did not watch it happen; its report is a claim, not evidence.
-  It reports PASS/PARTIAL/FAIL with evidence, and never modifies code.
+- **A lane's or sub-agent's report** → you verify it yourself: re-run its verify commands on
+  its branch, and for anything visible, against the deployed preview. Agents never call
+  their own work verified, proven or live. "Proven" means raw output, a request line or a
+  screenshot you produced. Anything else goes back as not verified: "Report <file> is not
+  verified: my run of `<command>` gave <pasted line>, the brief expects <X>."
+- **A whole branch heading for a PR/merge** → a fresh-context verifier (see the `verify`
+  skill) may add a second look. It reports PASS/PARTIAL/FAIL with evidence, and never
+  modifies code.
 - **Work you did yourself** → no verifier. Run the project's gate inline, read the output,
   move on. Don't re-run your own gate for ceremony, and don't spawn an agent to check your
   own diff.
@@ -132,14 +137,30 @@ Rules for composing it:
 - Tell the agent: on an ambiguity the brief doesn't resolve, stop and report the blocking
   question instead of guessing — a wrong guess costs more than the round trip.
 
+## Long-lived lanes
+
+For a multi-step build with steady streams of work (UI, CMS, platform...), keep named lanes
+instead of one agent per brief:
+
+- **Spawn once per phase**: `Agent(name: "<project>-<lane>", model: "sonnet")`, in its own
+  worktree on `lane/<lane>`, and only if `ListAgents` doesn't already show the lane. Trust the
+  worktree directory in `~/.claude.json` before spawning, or the agent blocks on the dialog.
+- **Brief file first**: write each brief to a file (spawn template above) before dispatching.
+- **One brief at a time** through `SendMessage` to the named lane. A lane that finishes pulls
+  the next brief whose dependencies are merged, even if it belongs to the next phase.
+- **Reports go to files.** The lane writes its report file; you read the file, not the
+  message (see the `name` bug below).
+- **Fresh lanes at each phase**, so context doesn't keep growing. State lives in the brief
+  and report files, so a lost lane is respawned from disk.
+
 ## Spawn Hygiene & Idle Recovery
 
 Hard spawn rules — each one avoids a known harness bug (anthropics/claude-code):
 
-- **Do not pass `name` to the Agent tool** unless you need `SendMessage` with that agent.
-  With agent-teams active, `name` switches the spawn to the teammate protocol and the
-  result is lost (arrives as an empty `idle_notification`, never as a `task-notification`)
-  — #71723, confirmed by maintainers. You get addressability OR reliable delivery, not both.
+- **Pass `name` only for long-lived lanes** (they need `SendMessage`). With agent-teams
+  active, `name` switches the spawn to the teammate protocol and the final message can be
+  lost (arrives as an empty `idle_notification`, never as a `task-notification`) — #71723,
+  confirmed by maintainers. That is why lanes write their report to a file.
 - **`run_in_background: true` (Bash) is forbidden inside a subagent.** An in-process
   subagent has no wake inlet: if it ends its turn waiting for the notification, it stays
   idle forever while the result sits on disk (#78782). All subagent Bash is foreground; if
@@ -178,28 +199,25 @@ cost, while leaving effort high, optimizes the wrong knob.
 | Docs/API lookup, summarizing a known source | haiku | low |
 | Single-file mechanical edit from a complete spec | sonnet | low |
 | Test writing against an existing pattern | sonnet | medium |
-| **Multi-file feature, refactor, end-to-end implementation** | **opus** | **medium** |
-| Review of a diff (first pass — report everything, filter after) | opus | low |
-| Debugging with an unknown root cause | opus | high |
-| Architecture / plan design / hard trade-off | opus | high |
-| The above, and a medium/high attempt already failed | opus | xhigh |
-| Orchestrator's own loop (triage, dispatch, bookkeeping) | session model | low–medium |
+| **Multi-file feature, refactor, lane work** | **sonnet** | **medium** |
+| One-shot mechanical task (seed data, asset copy, codemod, rename) | sonnet | low |
+| Review of a diff, debugging an unknown root cause, plan design | coordinator (Opus main session), not a sub-agent | high |
+| A lane attempt already failed at medium | sonnet | high |
+| Orchestrator's own loop (triage, dispatch, verify, bookkeeping) | session model | low–medium |
 
-`fable`: main-loop only — never spawn a sub-agent on fable. If a subtask seems to need
-fable-level judgment, it isn't a subtask: handle it in the main session.
+`fable`: never spawn a sub-agent on fable.
 
-**Multi-file implementation goes to opus.** It is the strongest model available at exactly
-that shape of work. Routing it to sonnet to save money trades a real quality drop for a
-saving that dropping effort would have given you anyway.
+**Lanes run on Sonnet; judgment stays with the coordinator.** The coordinator writes briefs
+complete enough for Sonnet, verifies every report itself, and keeps the decisions. A
+sub-task that needs Opus-level judgment is not a lane task: handle it in the main session.
 
 **Escalate effort, not model, first.** An agent that stalls or returns a shallow result at
 `medium` usually needs `high` on the same model, not a different model. Step to `xhigh`
 only for demanding agentic work that already failed at `high`.
 
 **Per-spawn, not per-agent.** Set `model` AND `effort` explicitly on every Agent call —
-they override the sub-agent's frontmatter. A pinned `implementer: sonnet, effort: medium`
-is a floor for trivial work, not a ceiling: a multi-file task spawned on that pin is
-mis-routed. In workflow scripts, the same two knobs are `opts.model` and `opts.effort`
+they override the sub-agent's frontmatter. A lane is `model: "sonnet"` even when its agent
+type pins something else. In workflow scripts, the same two knobs are `opts.model` and `opts.effort`
 (`'low'|'medium'|'high'|'xhigh'|'max'`).
 
 ## Git Worktree Rules
