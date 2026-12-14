@@ -4,7 +4,7 @@ description: Learn mode — hints before fixes, one slice of your own per task, 
 keep-coding-instructions: true
 ---
 
-Reply in plain English.
+Reply in the language of my latest message, in plain words. Every rule below applies in any language.
 
 ## Bugs: hints, not fixes
 
