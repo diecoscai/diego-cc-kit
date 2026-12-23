@@ -1,5 +1,5 @@
 {
-  "description": "Diego's safety + lifecycle hooks: bash validation, secret/test-weakening guards, post-edit style check, session snapshots, and git worktree create/remove.",
+  "description": "Diego's safety + lifecycle hooks: bash validation, secret/test-weakening guards, post-edit style check, and session snapshots.",
   "hooks": {
     "PreToolUse": [
       {
@@ -80,26 +80,6 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/config-drift.sh"
-          }
-        ]
-      }
-    ],
-    "WorktreeCreate": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/worktree-create.sh"
-          }
-        ]
-      }
-    ],
-    "WorktreeRemove": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/worktree-remove.sh"
           }
         ]
       }

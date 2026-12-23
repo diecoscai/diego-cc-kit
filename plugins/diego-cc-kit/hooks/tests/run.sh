@@ -50,28 +50,6 @@ status=$?
 [ "$status" -eq 0 ] && pass "bash-validator allows 'chmod 755'" \
     || fail "bash-validator should exit 0 on 'chmod 755' (got $status): $out"
 
-# --- worktree-create: new branch ---
-tmp_repo=$(mktemp -d)
-git -C "$tmp_repo" init -q -b main
-git -C "$tmp_repo" commit -q --allow-empty -m init
-wt_new="$tmp_repo-wt-new"
-payload=$(printf '{"branch_name":"feat/new","worktree_path":"%s"}' "$wt_new")
-out=$(cd "$tmp_repo" && echo "$payload" | "$hooks_dir/worktree-create.sh" 2>&1)
-status=$?
-[ "$status" -eq 0 ] && [ -d "$wt_new" ] && pass "worktree-create makes a new branch" \
-    || fail "worktree-create new-branch case failed (exit $status): $out"
-
-# --- worktree-create: existing branch, not checked out elsewhere ---
-git -C "$tmp_repo" branch feat/existing
-wt_existing="$tmp_repo-wt-existing"
-payload=$(printf '{"branch_name":"feat/existing","worktree_path":"%s"}' "$wt_existing")
-out=$(cd "$tmp_repo" && echo "$payload" | "$hooks_dir/worktree-create.sh" 2>&1)
-status=$?
-[ "$status" -eq 0 ] && [ -d "$wt_existing" ] && pass "worktree-create reuses an existing branch" \
-    || fail "worktree-create existing-branch case failed (exit $status): $out"
-
-rm -rf "$tmp_repo" "$wt_new" "$wt_existing"
-
 # --- test-guard (Edit mode reads the real on-disk file, so fixtures live here) ---
 tg_dir=$(mktemp -d)
 
