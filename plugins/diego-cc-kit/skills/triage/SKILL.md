@@ -30,7 +30,7 @@ If the repo carries a scope-governance doc (SOW, contract, roadmap, milestone pl
 
 1. Read the issue/request and everything linked (comments, PRs, referenced code).
 2. Verify its claims against the current code — issues go stale; record what you confirmed vs corrected.
-3. **Interview before designing (features and anything with unknowns; skip for a bug with a reproducible symptom).** Use `AskUserQuestion` in rounds until nothing material is left: technical approach, edge cases, UI/UX, out-of-scope, and explicitly "how could this fail?" (the failure modes of the mechanism you are about to depend on). Do not ask what the code already answers. Answers go into the plan as `## Verified facts` and `## Non-goals`, not into a separate transcript.
+3. **Interview before designing (features and anything with unknowns; skip for a bug with a reproducible symptom).** Run the `diego-cc-kit:interview` skill (rounds of `AskUserQuestion`) until nothing material is left: technical approach, edge cases, UI/UX, out-of-scope, and explicitly "how could this fail?" (the failure modes of the mechanism you are about to depend on). Do not ask what the code already answers. Answers go into the plan as `## Verified facts` and `## Non-goals`, not into a separate transcript.
 4. Classify scope (above).
 5. Detect the mode. At the repo root run `jq -r '.outputStyle // empty' .claude/settings.local.json 2>/dev/null`. Output `diego-cc-kit:learn` (the plugin-namespaced style name; a bare `learn` loads no style) → **learn mode**: the plan carries a `## Human slice` section. Anything else (empty, `Default`, missing file) → **deliver mode**: omit that section. Everything else in the contract applies to both modes.
 6. Write the plan files (contract below).
