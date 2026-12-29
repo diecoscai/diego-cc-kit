@@ -3,9 +3,8 @@
 // password-login endpoint (loginPath/cookieName), or a saved storageState from
 // auth-login.mjs — the latter covers SSO (Auth0, Okta, Entra, ...). See SKILL.md.
 //
-// Requires `playwright` + `ffmpeg` resolvable. A skill dir has no node_modules, so run
-// with the CWD set to a repo that has playwright installed, or `npm i playwright` in
-// this skill's scripts dir first. See SKILL.md "Setup".
+// Requires `playwright` (installed in the plugin root) + system `ffmpeg`.
+// See SKILL.md "Setup".
 //
 // Usage from a thin flow file:
 //   import { capture } from '<skill>/scripts/capture.mjs';

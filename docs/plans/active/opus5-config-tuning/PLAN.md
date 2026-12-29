@@ -712,7 +712,7 @@ Expected: first prints `7`; second prints **nothing**.
 **Interfaces:**
 - Consumes: Task 5's delegation caps (this task removes the text that would violate them).
 
-This skill's Team Mode contains a "zero-idle rule: every agent always has a primary and secondary task… No agent ever waits" plus a fixed five-agent roster — it *manufactures* work to keep five agents busy, the direct inverse of the max-3 cap. It is also gated on Linear, which is not configured here (the tracker in use is GitHub via `aai-pm-github`). Decision taken: narrow, not retire.
+This skill's Team Mode contains a "zero-idle rule: every agent always has a primary and secondary task… No agent ever waits" plus a fixed five-agent roster — it *manufactures* work to keep five agents busy, the direct inverse of the max-3 cap. It is also gated on Linear, which is not configured here (the tracker in use is GitHub via a work GitHub plugin). Decision taken: narrow, not retire.
 
 - [ ] **Step 1: Delete the Team Mode section from SKILL.md**
 

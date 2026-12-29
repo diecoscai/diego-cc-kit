@@ -78,4 +78,42 @@ if echo "$command" | grep -qE '(^|[^[:alnum:]])chmod([[:space:]]+-[[:alnum:]_-]+
     exit 2
 fi
 
+# ── Test-file writes must go through Write/Edit ─────────────────────────────
+# test-guard.sh is registered on Write|Edit only, and it keys off
+# `.tool_input.file_path` — which a Bash call does not have. So `cat > x.test.ts
+# <<EOF`, `sed -i`, `tee`, `cp`/`mv` silently bypass the expect()-count check.
+# (Observed 2026-08-26: a subagent hit the guard retiring a test file and
+# rewrote it via heredoc instead of asking, exactly as the guard's own message
+# tells you not to do.)
+#
+# Deliberately NOT parsing shell to work out what a command writes where — that
+# is a rabbit hole. Instead: refuse the whole class and route it to the tools
+# where the real check lives. Over-blocking is fine; the fallback is the tool
+# you should have used. Reads (cat/grep/sed without -i) stay allowed.
+if [ "${CCKIT_ALLOW_TEST_EDITS:-}" != "1" ]; then
+    test_path='[^[:space:]]*(\.(test|spec)\.[a-z]+|(/|\b)__tests__/[^[:space:]]*)'
+    writes_test=""
+    # redirection straight into a test file: `> foo.test.ts`, `>> foo.test.ts`
+    # (not `=>` or `->`, which show up in code and commit messages)
+    echo "$command" | grep -qE "(^|[^=>-])>>?[[:space:]]*$test_path" && writes_test=1
+    # sed -i / tee / truncate: every file argument is written
+    echo "$command" | grep -qE "(sed[[:space:]]([^|;&]*[[:space:]])?(-i[^[:space:]]*|--in-place[^[:space:]]*)|tee|truncate)[[:space:]][^|;&]*$test_path" && writes_test=1
+    # cp/mv/install: only the LAST argument is the destination, so `cp a.test.ts
+    # /tmp/backup.ts` (copying a test OUT) stays allowed. Only at the start of a
+    # command, so `npm install` and `git mv` (a rename that never overwrites) pass.
+    echo "$command" | grep -qE "(^|[|;&(])[[:space:]]*(cp|mv|install)[[:space:]][^|;&]*$test_path[[:space:]]*(\||;|&|$)" && writes_test=1
+    if [ -n "$writes_test" ]; then
+        echo "⛔ BLOCKED: bash-validator — writing a test file from Bash bypasses test-guard." >&2
+        echo "Command: $command" >&2
+        echo "" >&2
+        echo "Use the Write or Edit tool for test files (git mv to rename): test-guard.sh runs there and" >&2
+        echo "checks that the expect() count does not drop and no .skip/.only/.todo" >&2
+        echo "markers appear. A Bash write skips that check entirely." >&2
+        echo "" >&2
+        echo "If the weakening IS intentional, ASK THE USER FIRST, then re-run with" >&2
+        echo "CCKIT_ALLOW_TEST_EDITS=1 (it bypasses this rule and test-guard alike)." >&2
+        exit 2
+    fi
+fi
+
 exit 0

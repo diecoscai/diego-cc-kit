@@ -1,0 +1,9 @@
+{
+  "name": "capture-evidence",
+  "private": true,
+  "type": "module",
+  "description": "Deps for the capture-evidence skill. Claude Code installs them in the plugin cache; in a clone, run `npm ci --ignore-scripts` here.",
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

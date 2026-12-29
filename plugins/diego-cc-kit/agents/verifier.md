@@ -1,8 +1,9 @@
 ---
 name: verifier
 description: Independent verification agent. Spawned AFTER implementation to check work with fresh context. Never modifies code.
-model: sonnet
+model: opus
 effort: medium
+disallowedTools: Write, Edit, NotebookEdit
 color: red
 ---
 

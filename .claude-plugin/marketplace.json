@@ -9,8 +9,8 @@
   "plugins": [
     {
       "name": "diego-cc-kit",
-      "description": "Personal orchestration kit: 6 sub-agents, triage/implement/orchestrate/verify/codegraph-usage skills, and safety hooks (bash-validator, style-check, session snapshots, worktree lifecycle).",
-      "version": "0.5.1",
+      "description": "Personal orchestration kit: 7 sub-agents, triage/implement/orchestrate/review/verify and other skills, and safety hooks (bash-validator, secret-guard, stop-gate, style-check, session snapshots).",
+      "version": "0.8.1",
       "author": {
         "name": "Diego Scai",
         "email": "diecoscai@gmail.com"
@@ -28,7 +28,7 @@
     {
       "name": "evidence-kit",
       "description": "PR/issue evidence pipeline: capture-evidence (Playwright video/screenshots of a local web app) + github-evidence (inline embed via user-attachments upload).",
-      "version": "0.1.0",
+      "version": "0.1.2",
       "author": {
         "name": "Diego Scai",
         "email": "diecoscai@gmail.com"

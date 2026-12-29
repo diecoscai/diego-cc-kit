@@ -2,6 +2,7 @@
 name: researcher
 description: Fast read-only research agent for codebase exploration and web lookups. Never writes files.
 model: haiku
+disallowedTools: Write, Edit, NotebookEdit
 color: cyan
 ---
 

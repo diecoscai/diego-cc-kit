@@ -41,7 +41,6 @@ jq --arg n "$plugin" --arg v "$newver" \
 echo "$plugin: $cur -> $newver"
 echo
 echo "next:"
-echo "  git add -A && git commit -m \"chore: bump $plugin to $newver\" && git push"
-echo "  claude plugin update $plugin@diego-cc-kit    # local dev PC"
-echo "  # other PC: claude plugin marketplace update diego-cc-kit && claude plugin update $plugin@diego-cc-kit"
-echo "  # then restart Claude Code"
+echo "  git add .claude-plugin/marketplace.json plugins/$plugin/.claude-plugin/plugin.json <other paths>"
+echo "  git commit -m \"chore: bump $plugin to $newver\" && git push"
+echo "  # then tag and install that version: README, 'Develop and release'"

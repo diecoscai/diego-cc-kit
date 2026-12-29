@@ -73,9 +73,14 @@ delivered with a confident DONE. Two consequences:
 - **A report's narrative counts as nothing.** Only command output the agent pasted (or you
   re-ran) is evidence. "Tests pass" without the test output is a claim, not a result.
 
-- **Work a sub-agent produced, heading for commit/PR** → spawn a fresh-context verifier
-  (see the `verify` skill). You did not watch it happen; its report is a claim, not evidence.
-  It reports PASS/PARTIAL/FAIL with evidence, and never modifies code.
+- **A lane's or sub-agent's report** → you verify it yourself: re-run its verify commands on
+  its branch, and for anything visible, against the deployed preview. Agents never call
+  their own work verified, proven or live. "Proven" means raw output, a request line or a
+  screenshot you produced. Anything else goes back as not verified: "Report <file> is not
+  verified: my run of `<command>` gave <pasted line>, the brief expects <X>."
+- **A whole branch heading for a PR/merge** → a fresh-context verifier (see the `verify`
+  skill) may add a second look. It reports PASS/PARTIAL/FAIL with evidence, and never
+  modifies code.
 - **Work you did yourself** → no verifier. Run the project's gate inline, read the output,
   move on. Don't re-run your own gate for ceremony, and don't spawn an agent to check your
   own diff.
@@ -132,38 +137,54 @@ Rules for composing it:
 - Tell the agent: on an ambiguity the brief doesn't resolve, stop and report the blocking
   question instead of guessing — a wrong guess costs more than the round trip.
 
+## Long-lived lanes
+
+For a multi-step build with steady streams of work (UI, CMS, platform...), keep named lanes
+instead of one agent per brief:
+
+- **Spawn once per phase**: `Agent(name: "<project>-<lane>", model: "sonnet")`, in its own
+  worktree on `lane/<lane>`, and only if `ListAgents` doesn't already show the lane. Trust the
+  worktree directory in `~/.claude.json` before spawning, or the agent blocks on the dialog.
+- **Brief file first**: write each brief to a file (spawn template above) before dispatching.
+- **One brief at a time** through `SendMessage` to the named lane. A lane that finishes pulls
+  the next brief whose dependencies are merged, even if it belongs to the next phase.
+- **Reports go to files.** The lane writes its report file; you read the file, not the
+  message (see the `name` bug below).
+- **Fresh lanes at each phase**, so context doesn't keep growing. State lives in the brief
+  and report files, so a lost lane is respawned from disk.
+
 ## Spawn Hygiene & Idle Recovery
 
-Reglas duras de spawn — cada una evita un bug conocido del harness (anthropics/claude-code):
+Hard spawn rules — each one avoids a known harness bug (anthropics/claude-code):
 
-- **No pasar `name` al Agent tool** salvo que necesites `SendMessage` con ese agente.
-  Con agent-teams activo, `name` cambia el spawn al protocolo teammate y el resultado
-  se pierde (llega como `idle_notification` vacío, nunca como `task-notification`) — #71723,
-  confirmado por mantenedores. Elegís: direccionabilidad O entrega confiable, no ambas.
-- **Prohibido `run_in_background: true` (Bash) dentro de un subagente.** Un subagente
-  in-process no tiene wake inlet: si cierra turno esperando la notificación, queda idle
-  para siempre mientras el resultado está en disco (#78782). Todo Bash de subagente es
-  foreground; si algo tarda >10 min, que el subagente haga polling de un archivo marcador
-  con deadline, nunca que espere una notificación.
-- **Un subagente en background no tiene el Agent tool.** No pedirle que delegue a su vez;
-  se ve como idle. Si la tarea necesita fan-out, el fan-out lo hace la sesión principal.
-- **`Monitor` dentro de un subagente no funciona** — el wake se descarta. Solo top-level.
+- **Pass `name` only for long-lived lanes** (they need `SendMessage`). With agent-teams
+  active, `name` switches the spawn to the teammate protocol and the final message can be
+  lost (arrives as an empty `idle_notification`, never as a `task-notification`) — #71723,
+  confirmed by maintainers. That is why lanes write their report to a file.
+- **`run_in_background: true` (Bash) is forbidden inside a subagent.** An in-process
+  subagent has no wake inlet: if it ends its turn waiting for the notification, it stays
+  idle forever while the result sits on disk (#78782). All subagent Bash is foreground; if
+  something takes >10 min, the subagent should poll a marker file with a deadline, never
+  wait on a notification.
+- **A background subagent has no Agent tool.** Don't ask it to delegate in turn; it looks
+  idle. If the task needs fan-out, the main session does the fan-out.
+- **`Monitor` inside a subagent does not work** — the wake is dropped. Top-level only.
 
-Protocolo de recuperación cuando un subagente queda idle sin reporte (en orden, parar
-en el primer paso que funcione):
+Recovery protocol when a subagent goes idle with no report (in order, stop at the first
+step that works):
 
-1. **Nudge 1**: `SendMessage` pidiendo el resultado.
-2. **Nudge 2** (el que suele funcionar — #87009): "Mandá tu reporte completo AHORA como
-   único mensaje." El agente casi siempre terminó; el reporte se perdió en el canal.
-3. **Leer el trabajo de disco**: `bash "${CLAUDE_PLUGIN_ROOT}"/scripts/subagent-diag.sh`
-   lista los subagentes de la sesión con tool calls y último mensaje. El transcript
-   completo está en `~/.claude/projects/<cwd-encoded>/<session-id>/subagents/agent-<id>.jsonl`.
-   Si el deliverable está ahí, usalo y matá al agente (`TaskStop`).
-4. **Re-despachar** solo si el JSONL muestra trabajo incompleto — y con el mismo brief,
-   nunca "continuá donde quedaste" (el agente nuevo no tiene el contexto del muerto).
+1. **Nudge 1**: `SendMessage` asking for the result.
+2. **Nudge 2** (the one that usually works — #87009): "Send your complete report NOW as a
+   single message." The agent almost always finished; the report got lost in the channel.
+3. **Read the work from disk**: `bash "${CLAUDE_PLUGIN_ROOT}"/scripts/subagent-diag.sh`
+   lists the session's subagents with their tool calls and last message. The full
+   transcript is at `~/.claude/projects/<cwd-encoded>/<session-id>/subagents/agent-<id>.jsonl`.
+   If the deliverable is there, use it and kill the agent (`TaskStop`).
+4. **Re-dispatch** only if the JSONL shows incomplete work — and with the same brief,
+   never "continue where you left off" (the new agent has none of the dead one's context).
 
-Nunca: reiniciar la sesión padre (no recupera nada), reintentar `SendMessage` en loop,
-ni re-despachar sin mirar el JSONL primero (el trabajo suele estar completo en disco).
+Never: restart the parent session (recovers nothing), retry `SendMessage` in a loop, or
+re-dispatch without reading the JSONL first (the work is usually complete on disk).
 
 ## Routing — effort is the primary lever, model is secondary
 
@@ -178,28 +199,25 @@ cost, while leaving effort high, optimizes the wrong knob.
 | Docs/API lookup, summarizing a known source | haiku | low |
 | Single-file mechanical edit from a complete spec | sonnet | low |
 | Test writing against an existing pattern | sonnet | medium |
-| **Multi-file feature, refactor, end-to-end implementation** | **opus** | **medium** |
-| Review of a diff (first pass — report everything, filter after) | opus | low |
-| Debugging with an unknown root cause | opus | high |
-| Architecture / plan design / hard trade-off | opus | high |
-| The above, and a medium/high attempt already failed | opus | xhigh |
-| Orchestrator's own loop (triage, dispatch, bookkeeping) | session model | low–medium |
+| **Multi-file feature, refactor, lane work** | **sonnet** | **medium** |
+| One-shot mechanical task (seed data, asset copy, codemod, rename) | sonnet | low |
+| Review of a diff, debugging an unknown root cause, plan design | coordinator (Opus main session), not a sub-agent | high |
+| A lane attempt already failed at medium | sonnet | high |
+| Orchestrator's own loop (triage, dispatch, verify, bookkeeping) | session model | low–medium |
 
-`fable`: main-loop only — never spawn a sub-agent on fable. If a subtask seems to need
-fable-level judgment, it isn't a subtask: handle it in the main session.
+`fable`: never spawn a sub-agent on fable.
 
-**Multi-file implementation goes to opus.** It is the strongest model available at exactly
-that shape of work. Routing it to sonnet to save money trades a real quality drop for a
-saving that dropping effort would have given you anyway.
+**Lanes run on Sonnet; judgment stays with the coordinator.** The coordinator writes briefs
+complete enough for Sonnet, verifies every report itself, and keeps the decisions. A
+sub-task that needs Opus-level judgment is not a lane task: handle it in the main session.
 
 **Escalate effort, not model, first.** An agent that stalls or returns a shallow result at
 `medium` usually needs `high` on the same model, not a different model. Step to `xhigh`
 only for demanding agentic work that already failed at `high`.
 
 **Per-spawn, not per-agent.** Set `model` AND `effort` explicitly on every Agent call —
-they override the sub-agent's frontmatter. A pinned `implementer: sonnet, effort: medium`
-is a floor for trivial work, not a ceiling: a multi-file task spawned on that pin is
-mis-routed. In workflow scripts, the same two knobs are `opts.model` and `opts.effort`
+they override the sub-agent's frontmatter. A lane is `model: "sonnet"` even when its agent
+type pins something else. In workflow scripts, the same two knobs are `opts.model` and `opts.effort`
 (`'low'|'medium'|'high'|'xhigh'|'max'`).
 
 ## Git Worktree Rules
