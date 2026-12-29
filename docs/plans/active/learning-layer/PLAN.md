@@ -402,7 +402,7 @@ Run:
 for d in ~/dev/personal/* ~/dev/projects/* ~/dev/hobby/*; do
   [ -e "$d/.git" ] && jq -r '.outputStyle' "$d/.claude/settings.local.json"
 done | sort | uniq -c
-git -C ~/dev/work/aai status --porcelain -- .claude | wc -l
+git -C ~/dev/work/<company> status --porcelain -- .claude | wc -l
 ```
 Expected: one line, `N diego-cc-kit:aprender` where N = number of repos printed in Step 1 (27 dirs listed today; the count is whatever has a `.git`); second command prints `0`.
 
@@ -415,7 +415,7 @@ Expected: one line, `N diego-cc-kit:aprender` where N = number of repos printed 
 - [ ] `/context`: the `aprender` style adds system-prompt text; note the delta against the 0.4.0 baseline in `PROGRESS.md`.
 - [ ] Run `diego-cc-kit:triage` on one small real issue in that repo: the plan has `## Por qué`, `## Pregunta de defensa`, `## Tajada [human]`; you answer; `implement` stops at the slice.
 - [ ] After the first PR lands, `docs/agent/til.md` has one line; a week later, `/diego-cc-kit:drill`.
-- [ ] Deliver-mode check: in `~/dev/work/aai`, triage a small issue; no `## Tajada [human]`, but `## Por qué` and the defense question are there.
+- [ ] Deliver-mode check: in `~/dev/work/<company>`, triage a small issue; no `## Tajada [human]`, but `## Por qué` and the defense question are there.
 
 ---
 
@@ -428,7 +428,7 @@ Expected: one line, `N diego-cc-kit:aprender` where N = number of repos printed 
 ## Non-goals
 
 - No hook enforces the defense answer, the explanation, or the TIL line. Prose gates in skills are enough for a first iteration; a hook comes if a gate is skipped twice (the kit's own steering rule).
-- No `til.md` or drill in `work/` repos (nothing versioned in company repos). If wanted later, `~/dev/work/aai/knowledge/<proyecto>/til.md` is the place and `/diego-cc-kit:drill <path>` already accepts it.
+- No `til.md` or drill in `work/` repos (nothing versioned in company repos). If wanted later, `~/dev/work/<company>/knowledge/<proyecto>/til.md` is the place and `/diego-cc-kit:drill <path>` already accepts it.
 - No change to `implement`'s gate-failure loop, to subagent prompts, or to the built-in `Learning` style.
 - No calendar automation for mechanism 7.
 

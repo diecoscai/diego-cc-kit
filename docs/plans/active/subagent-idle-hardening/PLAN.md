@@ -254,7 +254,7 @@ exit 0
 
 - [ ] **Step 2: Smoke test contra datos reales**
 
-Run: `chmod +x plugins/diego-cc-kit/scripts/subagent-diag.sh && cd /home/dieco/dev/work/aai/sbi-bids/.claude/worktrees/bridge-cse_01KGFdjH9SJFRhEKv5gvon1W 2>/dev/null && /home/dieco/dev/tools/diego-cc-kit/plugins/diego-cc-kit/scripts/subagent-diag.sh 20000; cd - >/dev/null`
+Run: `chmod +x plugins/diego-cc-kit/scripts/subagent-diag.sh && cd <work-project>/.claude/worktrees/<worktree> 2>/dev/null && /home/dieco/dev/tools/diego-cc-kit/plugins/diego-cc-kit/scripts/subagent-diag.sh 20000; cd - >/dev/null`
 Expected: al menos una entrada con `tools:` numérico y `msg:` no vacío (hay JSONLs reales de agosto en ese proyecto). Si el worktree ya no existe, correrlo desde cualquier proyecto con subagentes recientes.
 
 - [ ] **Step 3: Commit**

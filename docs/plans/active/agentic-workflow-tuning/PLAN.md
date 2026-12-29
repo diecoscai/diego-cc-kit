@@ -81,7 +81,7 @@ Keep visible (auto-select from situation): `railway`, `render-debug`, `langfuse`
 Run:
 ```bash
 cd ~/.claude/skills
-hide="aws-answerai banner-design brand canva-dev design-system design generate-best-practices humanize-text mcp-setup notebooklm orchestrator pencil prompt-optimizer render-deploy render-migrate-from-heroku render-monitor render-workflows seo-ahrefs seo-audit seo-backlinks seo-bing seo-cluster seo-competitor-pages seo-content-brief seo-content seo-dataforseo seo-drift seo-ecommerce seo-firecrawl seo-flow seo-geo seo-google seo-hreflang seo-image-gen seo-images seo-local seo-maps seo-page seo-plan seo-profound seo-programmatic seo-schema seo-seranking seo-sitemap seo-sxo seo-technical seo-unlighthouse seo skill-creator skill-reviewer slides sync-dotfiles test-create ui-styling ui-ux-pro-max web-design-guidelines"
+hide="aws-work banner-design brand canva-dev design-system design generate-best-practices humanize-text mcp-setup notebooklm orchestrator pencil prompt-optimizer render-deploy render-migrate-from-heroku render-monitor render-workflows seo-ahrefs seo-audit seo-backlinks seo-bing seo-cluster seo-competitor-pages seo-content-brief seo-content seo-dataforseo seo-drift seo-ecommerce seo-firecrawl seo-flow seo-geo seo-google seo-hreflang seo-image-gen seo-images seo-local seo-maps seo-page seo-plan seo-profound seo-programmatic seo-schema seo-seranking seo-sitemap seo-sxo seo-technical seo-unlighthouse seo skill-creator skill-reviewer slides sync-dotfiles test-create ui-styling ui-ux-pro-max web-design-guidelines"
 for n in $hide; do
   f="$n/SKILL.md"
   [ -f "$f" ] || { echo "MISSING $f"; continue; }
