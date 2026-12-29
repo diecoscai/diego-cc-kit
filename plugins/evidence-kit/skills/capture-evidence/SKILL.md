@@ -78,12 +78,15 @@ If the flow lands on a login screen, the saved session expired — re-run `auth-
 ## Setup (one-time per machine)
 
 `capture.mjs` imports `playwright`; the mp4 step + `slideshow.sh` need system `ffmpeg`.
-Install playwright **beside capture.mjs** (Node resolves the bare `import` from the
-importing file's dir, so flows then run from any CWD — don't rely on the target repo's
-`node_modules`; pnpm repos often don't hoist playwright):
+Claude Code installs playwright into the plugin root (`package.json` and lockfile live
+there) when it caches the plugin. Node looks for it from the importing file's dir
+upwards, so flows run from any CWD. The browser is not included; download it once per
+playwright version:
 ```bash
-cd <skill-dir>/scripts && npm install && npx playwright install chromium
+cd <skill-dir>/../.. && npx playwright install chromium
 ```
+If playwright itself is missing (a clone, or a failed install), first run
+`npm ci --ignore-scripts` in that same folder.
 
 Never inline app passwords — read them from an env var (e.g. `$APP_PASSWORD`).
 

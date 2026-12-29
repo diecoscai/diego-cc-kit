@@ -1,6 +1,6 @@
 {
   "name": "evidence-kit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "PR/issue evidence pipeline: capture local web-UI video/screenshots (Playwright) and embed them inline in GitHub via user-attachments URLs.",
   "author": {
     "name": "Diego Scai",

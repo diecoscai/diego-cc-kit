@@ -28,7 +28,7 @@
     {
       "name": "evidence-kit",
       "description": "PR/issue evidence pipeline: capture-evidence (Playwright video/screenshots of a local web app) + github-evidence (inline embed via user-attachments upload).",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Diego Scai",
         "email": "diecoscai@gmail.com"
