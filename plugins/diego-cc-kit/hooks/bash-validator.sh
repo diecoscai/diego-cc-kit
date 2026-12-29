@@ -91,20 +91,22 @@ fi
 # where the real check lives. Over-blocking is fine; the fallback is the tool
 # you should have used. Reads (cat/grep/sed without -i) stay allowed.
 if [ "${CCKIT_ALLOW_TEST_EDITS:-}" != "1" ]; then
-    test_path='[^[:space:]]*(\.(test|spec)\.[a-z]+|/__tests__/[^[:space:]]*)'
+    test_path='[^[:space:]]*(\.(test|spec)\.[a-z]+|(/|\b)__tests__/[^[:space:]]*)'
     writes_test=""
     # redirection straight into a test file: `> foo.test.ts`, `>> foo.test.ts`
-    echo "$command" | grep -qE ">>?[[:space:]]*$test_path" && writes_test=1
+    # (not `=>` or `->`, which show up in code and commit messages)
+    echo "$command" | grep -qE "(^|[^=>-])>>?[[:space:]]*$test_path" && writes_test=1
     # sed -i / tee / truncate: every file argument is written
-    echo "$command" | grep -qE "(sed[[:space:]]+-i|tee|truncate)[[:space:]][^|;&]*$test_path" && writes_test=1
+    echo "$command" | grep -qE "(sed[[:space:]]([^|;&]*[[:space:]])?(-i[^[:space:]]*|--in-place[^[:space:]]*)|tee|truncate)[[:space:]][^|;&]*$test_path" && writes_test=1
     # cp/mv/install: only the LAST argument is the destination, so `cp a.test.ts
-    # /tmp/backup.ts` (copying a test OUT) stays allowed.
-    echo "$command" | grep -qE "(cp|mv|install)[[:space:]][^|;&]*$test_path[[:space:]]*(\||;|&|$)" && writes_test=1
+    # /tmp/backup.ts` (copying a test OUT) stays allowed. Only at the start of a
+    # command, so `npm install` and `git mv` (a rename that never overwrites) pass.
+    echo "$command" | grep -qE "(^|[|;&(])[[:space:]]*(cp|mv|install)[[:space:]][^|;&]*$test_path[[:space:]]*(\||;|&|$)" && writes_test=1
     if [ -n "$writes_test" ]; then
         echo "⛔ BLOCKED: bash-validator — writing a test file from Bash bypasses test-guard." >&2
         echo "Command: $command" >&2
         echo "" >&2
-        echo "Use the Write or Edit tool for test files: test-guard.sh runs there and" >&2
+        echo "Use the Write or Edit tool for test files (git mv to rename): test-guard.sh runs there and" >&2
         echo "checks that the expect() count does not drop and no .skip/.only/.todo" >&2
         echo "markers appear. A Bash write skips that check entirely." >&2
         echo "" >&2

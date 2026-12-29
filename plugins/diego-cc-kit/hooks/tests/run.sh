@@ -50,6 +50,33 @@ status=$?
 [ "$status" -eq 0 ] && pass "bash-validator allows 'chmod 755'" \
     || fail "bash-validator should exit 0 on 'chmod 755' (got $status): $out"
 
+# --- bash-validator: test files are written with Write/Edit, not from Bash ---
+bv() { jq -n --arg c "$1" '{tool_input:{command:$c}}' | "$hooks_dir/bash-validator.sh" >/dev/null 2>&1; echo $?; }
+while IFS= read -r c; do
+    [ "$(bv "$c")" -eq 2 ] && pass "bash-validator blocks test write: $c" || fail "bash-validator should block: $c"
+done <<'EOF'
+cat > src/a.test.ts <<X
+echo x >> src/a.spec.tsx
+echo x > __tests__/a.ts
+sed -i 's/a/b/' src/a.test.ts
+sed -E -i 's/a/b/' src/a.test.ts
+echo x | tee src/a.test.ts
+cp /tmp/x.ts src/a.test.ts
+cd app && mv x.ts src/a.test.ts
+EOF
+while IFS= read -r c; do
+    [ "$(bv "$c")" -eq 0 ] && pass "bash-validator allows: $c" || fail "bash-validator should allow: $c"
+done <<'EOF'
+npx vitest run src/a.test.ts 2>&1 | tee /tmp/out.log
+npx jest src/a.test.ts > /tmp/out.txt 2>&1
+cat src/a.test.ts
+sed -n 1,20p src/a.test.ts
+cp src/a.test.ts /tmp/b.ts
+git mv src/a.test.ts src/b.test.ts
+git commit -m 'Move x -> a.test.ts'
+npm install && npx vitest run src/a.test.ts
+EOF
+
 # --- test-guard (Edit mode reads the real on-disk file, so fixtures live here) ---
 tg_dir=$(mktemp -d)
 
