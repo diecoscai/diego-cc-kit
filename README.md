@@ -17,7 +17,7 @@ SEO work uses a separate, upstream plugin — [AgriciDaniel/claude-seo](https://
 ## Install
 Pin the marketplace to a release tag, so sessions load that version from the plugin cache and not from a working folder:
 ```bash
-claude plugin marketplace add diecoscai/diego-cc-kit#diego-cc-kit--v0.8.0
+claude plugin marketplace add diecoscai/diego-cc-kit#diego-cc-kit--v0.8.1
 claude plugin install diego-cc-kit@diego-cc-kit
 claude plugin install evidence-kit@diego-cc-kit
 ```

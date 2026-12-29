@@ -10,7 +10,7 @@
     {
       "name": "diego-cc-kit",
       "description": "Personal orchestration kit: 7 sub-agents, triage/implement/orchestrate/review/verify and other skills, and safety hooks (bash-validator, secret-guard, stop-gate, style-check, session snapshots).",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "author": {
         "name": "Diego Scai",
         "email": "diecoscai@gmail.com"
